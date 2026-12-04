@@ -1,0 +1,5 @@
+#!/bin/sh
+# The game-room command for a checkout or an install.sh copy (pip installs make their own).
+set -eu
+cd "$(dirname "$(readlink -f "$0")")/.."
+exec /usr/bin/python3 -m game_room "$@"

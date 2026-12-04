@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "game-room"
+version = "0.1.0"
+description = "A controller-first couch gaming home for a Linux PC on the TV"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "monsieur-trenton"}]
+requires-python = ">=3.10"
+# GTK, D-Bus and X11 bindings come from the distribution (see install.sh), so a
+# virtual environment needs --system-site-packages.
+dependencies = []
+classifiers = [
+    "Environment :: X11 Applications :: GTK",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Games/Entertainment",
+]
+
+[project.scripts]
+game-room = "game_room.cli:main"
+
+[tool.setuptools]
+packages = ["game_room"]
+
+[tool.setuptools.package-data]
+game_room = ["*.css", "assets/**/*", "data/*", "deployment/*"]

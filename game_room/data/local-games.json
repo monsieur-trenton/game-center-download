@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "apotris",
+      "title": "Apotris",
+      "collection": "local",
+      "kind": "Block puzzles",
+      "source": "https://akouzoukos.com/apotris/downloads",
+      "taking_turns": true
+    },
+    {
+      "id": "from-below",
+      "title": "From Below",
+      "collection": "retro",
+      "kind": "NES block puzzles",
+      "source": "https://mhughson.itch.io/from-below",
+      "taking_turns": true,
+      "players": 1,
+      "rom": "nes/From Below.nes",
+      "core": "fceumm"
+    },
+    {
+      "id": "supertux",
+      "title": "SuperTux",
+      "collection": "local",
+      "kind": "Platform adventure",
+      "source": "https://www.supertux.org/download.html",
+      "taking_turns": true,
+      "players": 1
+    },
+    {
+      "id": "supertuxkart",
+      "title": "SuperTuxKart",
+      "collection": "local",
+      "kind": "Kart racing",
+      "source": "https://supertuxkart.net/Download",
+      "taking_turns": true,
+      "players": 2,
+      "simultaneous": true
+    },
+    {
+      "id": "reflectron",
+      "title": "Reflectron",
+      "collection": "retro",
+      "kind": "TurboGrafx-16 arcade action",
+      "source": "https://aetherbyte.itch.io/reflectron",
+      "taking_turns": true,
+      "child_profile_approval": "not configured",
+      "rom": "tg16/Reflectron.pce",
+      "core": "mednafen_pce_fast"
+    },
+    {
+      "id": "kex",
+      "title": "Kex",
+      "collection": "retro",
+      "kind": "TurboGrafx-16 marble strategy",
+      "source": "https://newsdee.itch.io/kex",
+      "taking_turns": true,
+      "child_profile_approval": "not configured",
+      "rom": "tg16/Kex.pce",
+      "core": "mednafen_pce_fast"
+    },
+    {
+      "id": "mai-nurse",
+      "title": "Mai Nurse",
+      "collection": "retro",
+      "kind": "TurboGrafx-16 color puzzles",
+      "source": "https://lunoka.itch.io/mai-nurse",
+      "taking_turns": true,
+      "child_profile_approval": "not configured",
+      "rom": "tg16/Mai Nurse.pce",
+      "core": "mednafen_pce_fast"
+    },
+    {
+      "id": "tobu-tobu-girl-deluxe",
+      "title": "Tobu Tobu Girl Deluxe",
+      "collection": "retro",
+      "kind": "Game Boy Color platformer",
+      "source": "https://tangramgames.itch.io/tobu-tobu-girl-deluxe",
+      "taking_turns": true,
+      "child_profile_approval": "not configured",
+      "players": 1,
+      "rom": "gb/Tobu Tobu Girl Deluxe.gb",
+      "core": "gambatte"
+    },
+    {
+      "id": "anguna",
+      "title": "Anguna",
+      "collection": "retro",
+      "kind": "Game Boy Advance adventure",
+      "source": "https://gauauu.itch.io/anguna",
+      "taking_turns": true,
+      "child_profile_approval": "not configured",
+      "players": 1,
+      "rom": "gba/Anguna.gba",
+      "core": "mgba"
+    },
+    {
+      "id": "miniplanets",
+      "title": "Miniplanets Remix",
+      "collection": "retro",
+      "kind": "Mega Drive platform puzzles",
+      "source": "https://sik.itch.io/miniplanets",
+      "taking_turns": true,
+      "child_profile_approval": "not configured",
+      "rom": "megadrive/Miniplanets Remix.bin",
+      "core": "genesis_plus_gx"
+    }
+  ]
+}

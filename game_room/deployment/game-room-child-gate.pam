@@ -1,0 +1,13 @@
+#%PAM-1.0
+# Game room child login gate: account phase only, children only.
+# Installed as /etc/pam.d/game-room-child-gate and referenced by one
+# "account substack game-room-child-gate" line in /etc/pam.d/lightdm (and
+# lightdm-autologin). Install/remove only with game-room install-playtime
+# --install-login-gate / --remove-login-gate. Never delete this file while
+# that line exists: a missing substack file fails every LightDM login.
+#
+# Everyone outside the gameroom-children group (game-room install-playtime
+# keeps it equal to the policy's children) skips the check (and the gate itself allows
+# non-children again without reading anything, as a second layer).
+account [success=1 default=ignore] pam_succeed_if.so quiet user notingroup gameroom-children
+account required pam_exec.so quiet stdout /usr/local/sbin/game-room-login-gate

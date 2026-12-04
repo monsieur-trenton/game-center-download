@@ -1,0 +1,19 @@
+/* Gaming-profile notifications: readable on the 50-inch 4K TV at GTK scale 1. */
+#XfceNotifyWindow {
+    background-color: #181e31;
+    color: #fffaf1;
+    border: 4px solid #ffd56a;
+    border-radius: 16px;
+    padding: 22px;
+}
+
+#XfceNotifyWindow label {
+    color: #fffaf1;
+    font-family: Sans;
+    font-size: 32px;
+}
+
+#XfceNotifyWindow label#summary {
+    font-size: 36px;
+    font-weight: bold;
+}

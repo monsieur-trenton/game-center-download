@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<policyconfig>
+  <vendor>Game room</vendor>
+  <action id="org.gameroom.playtime.manage">
+    <description>Manage children's daily playtime</description>
+    <message>Authenticate as an adult to change daily limits or grant extra time.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/game-room-time</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">admin</annotate>
+  </action>
+</policyconfig>

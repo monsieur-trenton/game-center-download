@@ -1,0 +1,14 @@
+#!/bin/sh
+# Game room child login gate, run by pam_exec in the account phase.
+# Anyone outside the gameroom-children group is allowed at once, without
+# reading any file or starting Python: adults can never be locked out by it.
+# Children fail closed: any error, a stopped timer, no time left or bedtime
+# refuses the login with a short message.
+CHECK="/usr/bin/python3 -I /opt/game-room-playtime/playtime_service.py login-check"
+groups=$(/usr/bin/id -nG -- "${PAM_USER-}" 2>/dev/null) || exec $CHECK  # Unknown: let the check decide.
+case " $groups " in
+    *" gameroom-children "*)
+        exec $CHECK ;;
+    *)
+        exit 0 ;;
+esac

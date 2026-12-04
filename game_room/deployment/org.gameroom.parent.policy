@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Game room</vendor>
+  <action id="org.gameroom.parent.configure">
+    <description>Set or reset the Game room parent PIN</description>
+    <message>Authenticate as an administrator to set or reset the parent PIN.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/game-room-parent</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">configure</annotate>
+  </action>
+  <action id="org.gameroom.parent.request">
+    <description>Submit a Game room playtime request protected by the parent PIN</description>
+    <message>The helper verifies the parent PIN before changing playtime.</message>
+    <defaults>
+      <allow_any>yes</allow_any>
+      <allow_inactive>yes</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/game-room-parent</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">request</annotate>
+  </action>
+</policyconfig>
