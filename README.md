@@ -26,6 +26,27 @@ It runs on a Linux PC connected to a TV, and it's free and open source.
 download those games yourself, and the controller and playtime details shown are
 sample data.</sub>
 
+## A new job for an old computer
+
+Game Room was designed to reuse the computer you already have. Ours is a **Mac
+mini from 2014**, running Linux: two processor cores, built-in Intel graphics and
+16 GB of memory. The menu is a small Python and GTK app. On that machine it uses
+about 40 MB of memory, and under 1% of one processor core.
+
+A light menu doesn't make heavy games lighter, though. As a rough guide:
+
+| What you want to play | What it asks of the computer |
+| --- | --- |
+| Cartridge-era consoles (NES, SNES, Game Boy, Mega Drive) and simple 2D games | Very little. A good fit for older hardware |
+| PlayStation 2 and GameCube | Much more. How well they run depends on the computer and the game |
+| Steam and other PC games | Whatever each game requires, which for newer ones is far more than an old computer has |
+
+For those bigger Steam games, an optional **game server** does the heavy lifting:
+a more powerful Linux PC elsewhere in the house runs the game and streams it to
+the TV, while the old computer shows the picture and sends back your button
+presses. You need that second PC and a good home network (a cable beats Wi-Fi).
+[docs/STREAMING.md](docs/STREAMING.md) has the details.
+
 ## Made for families
 
 - **Easy for everyone to use.** Big text, a few clear choices and the same buttons
