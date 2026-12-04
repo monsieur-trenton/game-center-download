@@ -25,11 +25,16 @@ class StartupTests(unittest.TestCase):
         self.assertFalse(session_matches(rdp, {**ENV, "DISPLAY": ":10"}, 1000))
         self.assertFalse(session_matches(LOCAL, {**ENV, "DISPLAY": ":10"}, 1000))
 
-    def test_other_users_remote_sessions_and_non_xfce_do_not_autostart(self):
+    def test_supported_desktops_qualify(self):
+        for name in ("XFCE", "X-Cinnamon", "MATE", "KDE", "ubuntu:GNOME", "GNOME"):
+            self.assertTrue(session_matches(LOCAL, {**ENV, "XDG_CURRENT_DESKTOP": name}, 1000), name)
+
+    def test_other_users_remote_sessions_and_other_desktops_do_not_autostart(self):
         for session, env, uid in [({**LOCAL, "Remote": "yes"}, ENV, 1000),
                                   (LOCAL, ENV, 1003), (LOCAL, {**ENV, "SSH_CONNECTION": "remote"}, 1000),
                                   (LOCAL, {**ENV, "XRDP_SESSION": "1"}, 1000),
-                                  (LOCAL, {**ENV, "XDG_CURRENT_DESKTOP": "GNOME"}, 1000)]:
+                                  (LOCAL, {**ENV, "XDG_CURRENT_DESKTOP": "LXQt"}, 1000),
+                                  (LOCAL, {**ENV, "XDG_CURRENT_DESKTOP": ""}, 1000)]:
             self.assertFalse(session_matches(session, env, uid))
 
     def test_autostart_is_once_per_login_even_after_exit_or_crash(self):
@@ -58,6 +63,24 @@ class StartupTests(unittest.TestCase):
 
 
 class StartupInstallerTests(unittest.TestCase):
+    def test_desktop_icon_is_marked_trusted_for_each_desktop_and_failure_is_harmless(self):
+        import subprocess
+        real = subprocess.run
+        for gio_works in (True, False):
+            marks = []
+
+            def run(argv, **options):
+                if argv[0] == "gio":
+                    marks.append(argv[5])
+                    return subprocess.CompletedProcess(argv, 0 if gio_works else 1)
+                return real(argv, **options)
+            with tempfile.TemporaryDirectory() as folder, \
+                    unittest.mock.patch("game_room.install_startup.subprocess.run", side_effect=run):
+                home = Path(folder)
+                result = installer.install(home, home / "Desktop", COMMAND, trust=True, units=False)
+            self.assertEqual(marks, ["metadata::xfce-exe-checksum", "metadata::trusted"])
+            self.assertEqual("desktop_trusted_checksum" in result, gio_works)
+
     def test_install_disable_remove_preserves_desktop_escape_and_shortcut(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)

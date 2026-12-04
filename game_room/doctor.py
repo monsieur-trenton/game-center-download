@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 
-from . import settings
+from . import desktop, settings
 from .system_preflight import Check, as_json, exit_code
 
 ICONS = {"ok": "OK  ", "warn": "WARN", "fail": "FAIL", "off": "off "}
@@ -136,12 +136,13 @@ def check_session(probe):
     if kind == "wayland" or (env.get("WAYLAND_DISPLAY") and kind != "x11"):
         return Check("session", "fail", "This is a Wayland session; Game Room needs X11 for now.",
                      "At the login screen, choose an X11 (Xorg) session for your desktop.")
-    desktop = env.get("XDG_CURRENT_DESKTOP", "")
-    if "XFCE" not in desktop.upper().split(":"):
-        return Check("session", "warn", f"X11 session on {desktop or 'an unknown desktop'}. Opening Game Room at login "
-                     "is only tested on XFCE; opening it by hand works anywhere.",
-                     "Use an XFCE session for automatic start at login, or open Game Room from its shortcut.")
-    return Check("session", "ok", "X11 session on XFCE.")
+    name = desktop.supported(env)
+    if not name:
+        current = env.get("XDG_CURRENT_DESKTOP", "") or "an unknown desktop"
+        return Check("session", "warn", f"X11 session on {current}. Game Room opens at login only on "
+                     f"{desktop.LISTED}.",
+                     "Open Game Room from its shortcut, or log in to one of those desktops for automatic start.")
+    return Check("session", "ok", f"X11 session on {name}.")
 
 
 def check_settings(probe):

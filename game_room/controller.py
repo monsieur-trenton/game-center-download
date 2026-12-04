@@ -10,6 +10,7 @@ import threading
 import time
 from dataclasses import dataclass
 
+from . import screen_awake
 from .exit_guard import HoldTimer
 from .pads import joystick_link
 
@@ -61,6 +62,11 @@ class Device:
 def axis_value(value):
     # Wide dead zone, with neutral reported so held navigation can be cancelled.
     return -1 if value < -20000 else 1 if value > 20000 else 0
+
+
+def pressed(raw):
+    """A button press, or a stick or d-pad pushed away from centre."""
+    return bool(raw) and raw[1][2] != 0
 
 
 def decode(event):
@@ -175,8 +181,10 @@ class SDL:
 
 
 class ControllerWorker:
-    def __init__(self, dispatch):
+    def __init__(self, dispatch, presence=None):
         self.dispatch = dispatch
+        # Controller presses keep the desktop from blanking or locking the TV.
+        self.presence = presence if presence is not None else screen_awake.Presence()
         self.condition = threading.Condition()
         self.enabled = True
         self.watching = False
@@ -213,8 +221,12 @@ class ControllerWorker:
             last_values = {}
             hold = HoldTimer()
             while True:
+                self.presence.expire()
                 with self.condition:
-                    self.condition.wait_for(lambda: self.enabled or self.watching or self.stopped)
+                    remaining = self.presence.remaining()
+                    if not self.condition.wait_for(lambda: self.enabled or self.watching or self.stopped,
+                                                   timeout=None if remaining is None else remaining + 0.1):
+                        continue  # Only the screen hold lapsed.
                     if self.stopped:
                         break
                     generation = self.generation
@@ -225,6 +237,8 @@ class ControllerWorker:
                     while sdl.lib.SDL_PollEvent(C.byref(event)):
                         if event.type in (0x605, 0x606):
                             sdl.scan()
+                        elif pressed(decode(event)):
+                            self.presence.touch()
                     if hold.update(sdl.exit_combo_held(), time.monotonic()):
                         self.dispatch("exit-hold", None, generation)
                     with self.condition:
@@ -260,6 +274,8 @@ class ControllerWorker:
                         key = (instance, kind, index)
                         if last_values.get(key) != value:
                             last_values[key] = value
+                            if pressed(raw):
+                                self.presence.touch()
                             self.dispatch("raw", raw, generation)
                 with self.condition:
                     if self.enabled and not self.stopped:
@@ -267,6 +283,7 @@ class ControllerWorker:
         except Exception as error:
             self.dispatch("error", str(error), self.generation)
         finally:
+            self.presence.stop()
             if sdl:
                 sdl.close()
 

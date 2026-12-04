@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install or update Game Room for the current account.
 #
-#   curl -fsSL https://raw.githubusercontent.com/monsieur-trenton/game-room-download/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/monsieur-trenton/game-center-download/main/install.sh | sh
 #   ./install.sh              (from a downloaded copy)
 #   ./install.sh --no-packages  (skip the system packages step)
 #   ./install.sh --uninstall
@@ -12,7 +12,7 @@
 # Settings, saves and the household files in ~/.config/game-room are never touched.
 set -eu
 
-SOURCE_URL=${GAME_ROOM_SOURCE:-https://github.com/monsieur-trenton/game-room-download/archive/refs/heads/main.tar.gz}
+SOURCE_URL=${GAME_ROOM_SOURCE:-https://github.com/monsieur-trenton/game-center-download/archive/refs/heads/main.tar.gz}
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}/game-room
 APP=$SHARE/app
 BIN=$HOME/.local/bin

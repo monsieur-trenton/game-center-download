@@ -1,4 +1,4 @@
-"""Open the desktop wrapper once on a local XFCE login; never supervise it."""
+"""Open the desktop wrapper once on a local login to a supported desktop; never supervise it."""
 import argparse
 import hashlib
 import json
@@ -8,15 +8,14 @@ import pwd
 import subprocess
 import sys
 
-from . import cli, settings
+from . import cli, desktop, settings
 from .display import display_lock_name
 from .storage import private_dir
 
 
 def session_matches(session, env, uid):
-    desktop = env.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
     display = env.get("DISPLAY", "")
-    return ("XFCE" in desktop and bool(display) and not env.get("SSH_CONNECTION")
+    return (desktop.supported(env) is not None and bool(display) and not env.get("SSH_CONNECTION")
             and not env.get("XRDP_SESSION") and session.get("User") == str(uid)
             and bool(session.get("Seat")) and session.get("Remote") == "no"
             and session.get("Type") == "x11" and session.get("Class") == "user"
@@ -61,7 +60,7 @@ def prepare_launch(mode, session, env, runtime):
         return {"launch": False, "reason": "no graphical display"}
     if mode == "autostart":
         if not session:
-            return {"launch": False, "reason": "not the local XFCE seat"}
+            return {"launch": False, "reason": "not a local login to a supported desktop"}
         if not claim_login(runtime, session):
             return {"launch": False, "reason": "already attempted in this login"}
     command = cli.command("--fullscreen")

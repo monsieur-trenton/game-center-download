@@ -561,6 +561,10 @@ class LoginGateInstallerTests(unittest.TestCase):
         change = patch("game_room.playtime_service.root_owned")
         change.start()
         self.addCleanup(change.stop)
+        # As on a computer without the group yet, whatever this one has.
+        change = patch.object(installer.grp, "getgrnam", no_group)
+        change.start()
+        self.addCleanup(change.stop)
         self.files = files
 
     def quiet(self, function):

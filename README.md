@@ -41,7 +41,7 @@ A light menu doesn't make heavy games lighter, though. As a rough guide:
 | PlayStation 2 and GameCube | Much more. How well they run depends on the computer and the game |
 | Steam and other PC games | Whatever each game requires, which for newer ones is far more than an old computer has |
 
-For those bigger Steam games, an optional **game server** does the heavy lifting:
+For those bigger Steam games, an optional **streaming PC** does the heavy lifting:
 a more powerful Linux PC elsewhere in the house runs the game and streams it to
 the TV, while the old computer shows the picture and sends back your button
 presses. You need that second PC and a good home network (a cable beats Wi-Fi).
@@ -87,8 +87,10 @@ systems. It is still young, so please report anything that doesn't work.
 
 ## Requirements
 
-- Linux with an **X11** desktop session. Wayland isn't supported yet. Opening Game
-  Room automatically at login needs **XFCE** (for example Linux Mint XFCE or Xubuntu).
+- Linux with an **X11** desktop session on **XFCE, Cinnamon, MATE, KDE Plasma or
+  GNOME** (for example Linux Mint or Xubuntu). Wayland isn't supported yet: on GNOME
+  or KDE, choose the X11 or Xorg session at the login screen. XFCE is the most
+  tested.
 - Python 3.10 or newer with GTK 3. The installer adds these from your
   distribution's packages.
 - Optional: Steam, and [Flatpak](https://flathub.org) for the emulators.
@@ -96,7 +98,7 @@ systems. It is still young, so please report anything that doesn't work.
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/monsieur-trenton/game-room-download/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/monsieur-trenton/game-center-download/main/install.sh | sh
 ```
 
 Run this as the account that will play, not as root. It installs the distribution
@@ -107,7 +109,7 @@ with `sudo`. Then it puts Game Room in `~/.local/share/game-room/app` and the
 To read the script before running it, download it first:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/monsieur-trenton/game-room-download/main/install.sh
+curl -fsSLO https://raw.githubusercontent.com/monsieur-trenton/game-center-download/main/install.sh
 less install.sh
 sh install.sh
 ```
@@ -194,7 +196,8 @@ Each game gets its own copy of the settings it needs.
 
 ## Known limitations
 
-- X11 only; logging in straight to Game Room needs XFCE.
+- X11 only. On other desktops than XFCE, Cinnamon, MATE, KDE Plasma and GNOME,
+  Game Room doesn't start at login: run `game-room` to open it.
 - One account owns Game Room on each computer. Switching between family members'
   profiles isn't available yet.
 - Streaming needs a Linux PC with Steam. Only Steam games can be streamed.
@@ -204,8 +207,8 @@ Each game gets its own copy of the settings it needs.
 ## Development
 
 ```sh
-git clone https://github.com/monsieur-trenton/game-room-download.git
-cd game-room-download
+git clone https://github.com/monsieur-trenton/game-center-download.git
+cd game-center-download
 tools/game-room doctor
 python3 -m unittest discover -s tests       # about 500 tests, no display needed
 python3 tests/gui_smoke.py                  # opens real windows: use a spare X display

@@ -72,11 +72,17 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(found["controllers"].fix, "sudo apt install libsdl2-2.0-0")
         self.assertEqual(doctor.exit_code(list(found.values())), 3)
 
-    def test_wayland_fails_and_other_x11_desktops_only_warn(self):
+    def test_wayland_fails_and_unsupported_x11_desktops_only_warn(self):
         wayland = FakeComputer(env={"WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland"})
         self.assertEqual(doctor.check_session(wayland).status, "fail")
-        gnome = FakeComputer(env={"DISPLAY": ":0", "XDG_SESSION_TYPE": "x11", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"})
-        self.assertEqual(doctor.check_session(gnome).status, "warn")
+        x11 = {"DISPLAY": ":0", "XDG_SESSION_TYPE": "x11"}
+        for current, name in (("ubuntu:GNOME", "GNOME"), ("X-Cinnamon", "Cinnamon"), ("MATE", "MATE"),
+                              ("KDE", "KDE Plasma"), ("XFCE", "XFCE")):
+            check = doctor.check_session(FakeComputer(env={**x11, "XDG_CURRENT_DESKTOP": current}))
+            self.assertEqual((check.status, check.detail), ("ok", f"X11 session on {name}."))
+        lxqt = doctor.check_session(FakeComputer(env={**x11, "XDG_CURRENT_DESKTOP": "LXQt"}))
+        self.assertEqual(lxqt.status, "warn")
+        self.assertIn("Cinnamon", lxqt.detail)
         over_ssh = FakeComputer(env={})
         self.assertIn("SSH", doctor.check_session(over_ssh).detail)
 

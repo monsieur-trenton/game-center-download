@@ -121,6 +121,14 @@ def systemctl(*args):
     subprocess.run(["systemctl", "--user", *args], check=True, capture_output=True, timeout=30)
 
 
+def mark_trusted(path, key, value):
+    try:
+        return subprocess.run(["gio", "set", "-t", "string", str(path), key, value],
+                              capture_output=True, timeout=5).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def install(home, desktop, command=None, trust=True, units=True):
     command = command or cli.command()
     manifest_path = home / MANIFEST
@@ -143,11 +151,12 @@ def install(home, desktop, command=None, trust=True, units=True):
         systemctl("daemon-reload")
         systemctl("enable", "--now", TIMER)
     if trust:
-        subprocess.run(["gio", "set", "-t", "string", str(targets["desktop"]),
-                        "metadata::xfce-exe-checksum", digest(targets["desktop"])],
-                       check=True, capture_output=True, timeout=5)
-        manifest["desktop_trusted_checksum"] = digest(targets["desktop"])
-        save_json(manifest_path, manifest)
+        # XFCE's mark, then the one GNOME's desktop icons and Cinnamon's Nemo use; KDE and
+        # MATE go by the executable bit. Without gvfs metadata the icon asks once instead.
+        marks = [("metadata::xfce-exe-checksum", digest(targets["desktop"])), ("metadata::trusted", "true")]
+        if all([mark_trusted(targets["desktop"], key, value) for key, value in marks]):
+            manifest["desktop_trusted_checksum"] = digest(targets["desktop"])
+            save_json(manifest_path, manifest)
     if older:
         manifest["replaced"] = [str(p) for p in older]
     return manifest
