@@ -415,7 +415,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         from .stream_health import monitor
-        with monitor("steam") as attach:
+        with monitor("steam", "steam:" + args.appid if args.appid else None) as attach:
             raise SystemExit(run(args.appid, args.stream, args.resume, attach))
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
         raise SystemExit("Steam could not be opened. Return to Game Room and retry.")

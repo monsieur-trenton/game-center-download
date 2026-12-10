@@ -80,7 +80,8 @@ class SteamTests(unittest.TestCase):
 
 class StreamTests(unittest.TestCase):
     def test_connection_check_is_read_only_and_accepts_sleeping_workspace(self):
-        with patch.object(stream_client,'configured',return_value=True),patch.object(stream_client,'load_json',return_value={}), \
+        with patch.object(stream_client.settings,'stream_pc',return_value={'ssh_host':'paired'}), \
+             patch.object(stream_client,'load_json',return_value={'ssh_config':'/example/config'}), \
              patch.object(stream_client,'remote',return_value='{"workspace_ready":false}') as remote:
             self.assertFalse(stream_client.check_connection()['workspace_ready'])
         self.assertNotIn('start',remote.call_args.args)

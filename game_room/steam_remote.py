@@ -8,7 +8,7 @@ from .storage import load_json
 from . import settings, stream_client
 
 CONNECTED = "Steam Remote Play connected"
-LISTENING = "Steam host online · waiting for the Steam client"
+LISTENING = "Steam host online · direct control link unconfirmed"
 OFFLINE = "Steam Remote Play offline"
 
 GREEN, YELLOW, RED, OFF = "green", "yellow", "red", "off"
@@ -135,7 +135,7 @@ class Light:
             return GREEN, "Steam ready"
         if message == LISTENING:
             self.waiting_since = None
-            return YELLOW, f"Steam online · linking this {settings.computer_name()}…"
+            return YELLOW, "Steam online · check the game’s Stream button"
         if message != OFFLINE:
             return RED, message
         try:
