@@ -52,12 +52,10 @@ def remote(config, *args, timeout=45):
 def check_connection():
     """Read-only LAN probe; no workspace start or desktop focus change."""
     config = load_json(CONFIG, {})
-    if not configured():
+    if not config.get("ssh_config") or not settings.stream_pc():
         raise RuntimeError(f"Streaming from {settings.server_name()} has not been set up.")
-    code = ("import json,os;from pathlib import Path;"
-            "r=Path('/run/user')/str(os.getuid())/'game-room-stream';"
-            "print(json.dumps({'workspace_ready':(r/'ready.json').exists()}))")
-    result = json.loads(remote(config, "/usr/bin/python3", "-c", code, timeout=6))
+    from . import host_readiness
+    result = json.loads(remote(config, "/usr/bin/python3", "-c", Path(host_readiness.__file__).read_text(), timeout=6))
     if type(result.get("workspace_ready")) is not bool:
         raise ValueError("Invalid streaming PC status")
     return result
@@ -205,7 +203,7 @@ def launch(application, reconnect=False):
                                                   "controls", application[4:]])
                     mapper.start(monitor)
                 from .stream_health import monitor
-                with monitor("moonlight") as attach:
+                with monitor("moonlight", "stream:" + application) as attach:
                     attach(process.pid)
                     host_exited, world_seen = watch_stream(process, config, env, mapper, monitor_connection,
                                                            verify_world=application == "minecraft", application=application)

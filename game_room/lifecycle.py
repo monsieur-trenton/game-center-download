@@ -27,6 +27,28 @@ class ExitWatch:
         return False
 
 
+def steam_viewers(proc=Path("/proc"), uid=None):
+    """{pid: appid or None} for this user's Steam stream viewers."""
+    uid = os.getuid() if uid is None else uid
+    found = {}
+    for entry in proc.glob("[0-9]*"):
+        try:
+            if entry.stat().st_uid != uid or (entry / "comm").read_text().strip() != "streaming_clien":
+                continue
+            args = (entry / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        appid = None
+        for flag in (b"--appid", b"--gameid"):
+            if flag in args[:-1]:
+                value = args[args.index(flag) + 1].decode(errors="replace")
+                if value.isdecimal() and value != "0":
+                    appid = value
+                    break
+        found[int(entry.name)] = appid
+    return found
+
+
 def process_environment(path, keys):
     # Select only lifecycle markers; never log argv or other environment values.
     wanted = {key.encode() for key in keys if key}

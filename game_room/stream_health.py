@@ -141,17 +141,25 @@ class Tail:
 
 
 @contextmanager
-def monitor(route):
+def monitor(route, game=None):
     child = None
-    owner = None
+    owner = report = None
     def attach(pid):
-        nonlocal child, owner
+        nonlocal child, owner, report
         if owner == pid or not os.environ.get("DISPLAY"):
             return
         if child is not None:
             child.terminate()
             child.wait()
         owner = pid
+        from . import stream_report
+        try:
+            if report is None:
+                report = stream_report.Session(route, game, pid)
+            else:
+                report.pid = pid
+        except stream_report.ERRORS:
+            pass
         try:
             child = subprocess.Popen([sys.executable, "-m", "game_room.stream_health", route, str(pid)],
                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -167,6 +175,12 @@ def monitor(route):
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()
+        if report is not None:
+            from . import stream_report
+            try:
+                report.finish()
+            except stream_report.ERRORS:
+                pass  # Recording must not break the viewer return path.
 
 
 def guarded_tick(alive, update, hide, stop):

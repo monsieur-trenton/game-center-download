@@ -866,6 +866,13 @@ class Home(Gtk.Window):
             self.button("Controls", lambda: self.game_controls(key, entry, reopen))
             if key == "stream:" + heroic.SANDS:
                 self.button("Read manual", lambda: self.sands_manual(reopen))
+        if entry and key.startswith("steam:"):
+            from . import stream_report
+            last = next(((path, row) for path, row in stream_report.records() if row.get("game") == key), None)
+            if last:
+                path, row = last
+                self.text("Last session · " + stream_report.save_status(row))
+                self.button("Check save and connection status", lambda: self.session_report(path, reopen))
         pinned = key in self.read_shelf()["favorites"]
         if entry or pinned:
             def pin():
@@ -1057,6 +1064,8 @@ class Home(Gtk.Window):
                     self.button(label, lambda name=name, label=label: self.open_entry("stream:" + name, label, self.stream))
             self.button("Streaming controller controls", self.stream_controls)
             self.button(f"Check {settings.server_name()} connection", self.check_stream_connection)
+            self.button("Test streaming route", lambda: self.stream_route_tests(self.stream))
+            self.button("Stream sessions", lambda: self.stream_sessions(self.stream))
             self.button("Back", self.browse)
             self.ready()
             return
@@ -1093,9 +1102,12 @@ class Home(Gtk.Window):
         def check():
             try:
                 result = check_connection()
-                message = (f"{settings.server_name()} is reachable. " +
-                           ("Its gaming workspace is ready." if result["workspace_ready"] else
-                            "Its gaming workspace will start when you open a Minecraft launcher."))
+                message = f"{settings.server_name()} is reachable."
+                if remote_games_configured():
+                    message += (" Its gaming workspace is ready." if result["workspace_ready"] else
+                                " Its gaming workspace will start when you open a Minecraft launcher.")
+                from .host_readiness import describe
+                message += "\n" + describe(result)
             except Exception:
                 message = f"{settings.server_name()} could not be reached over the local network. Check that it is on, then try again."
             GLib.idle_add(update, message)
@@ -1103,6 +1115,169 @@ class Home(Gtk.Window):
 
     def stream_steam(self):
         self.open_entry("stream:steam", STREAM["steam"], self.stream)
+
+    def stream_route_tests(self, back):
+        from . import stream_link
+        self.view = "stream-route"
+        self.page("Test streaming route", f"Measure delivery from {settings.server_name()} to this station at 15 Mbps.", back)
+        try:
+            recent = stream_link.latest_record()
+            last = stream_link.summary(recent) if recent else ""
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+            last = ""
+        if last:
+            self.text("Last test", "muted")
+            self.text(last)
+            if recent.get("stalls"):
+                self.button("View last stall timeline", lambda: self.stall_timeline(recent, lambda: self.stream_route_tests(back)))
+        for seconds, text in ((30, "Quick test · 30 seconds"), (325, "Sustained test · 5 min 25 sec")):
+            self.button(text, lambda seconds=seconds: self.run_route_test(seconds, back))
+        self.button("Back", back)
+        self.ready()
+
+    def stall_timeline(self, row, back, page=0):
+        from . import stream_link
+        stalls = row.get("stalls", [])
+        self.view = "stream-stalls"
+        self.page("Stall timeline", "Times are milliseconds from each clock’s own starting point.", back)
+        for s in stalls[page:page + 4]:
+            offset = s.get("segment_offset_s", 0)
+            point = next(frame for frame in s["frames"] if frame[0] == s["frame"])
+            self.text(f"{offset + point[1]/1000:.1f} s · {s['gap_ms']:.1f} ms gap", "prompt")
+            self.text(stream_link.stall_text(s))
+            self.text("Group     Sent     Kernel arrival     Read\n" + "\n".join(
+                f"{frame}     {sent:.1f}     {kernel if kernel is not None else 'unavailable'}     {read:.1f}"
+                for frame, sent, kernel, read in s["frames"]))
+        if page >= 4:
+            self.button("Previous four", lambda: self.stall_timeline(row, back, page - 4))
+        if page + 4 < len(stalls):
+            self.button("Next four", lambda: self.stall_timeline(row, back, page + 4))
+        self.button("Back", back)
+        self.ready()
+
+    def stream_sessions(self, back):
+        from . import stream_report
+        self.view = "stream-sessions"
+        self.page("Stream sessions", back=back)
+        rows = list(stream_report.records())
+        if not rows:
+            self.text("Completed sessions appear here after a game streams.")
+        for path, row in rows:
+            stamp = time.strftime("%b %d %H:%M", time.localtime(row["begin"]))
+            self.button(f"{stream_report.title(row)} · {stamp}",
+                        lambda path=path: self.session_report(path, lambda: self.stream_sessions(back)))
+        self.button("Back", back)
+        self.ready()
+
+    def session_report(self, path, back):
+        from . import stream_report
+        self.view = "stream-summary"
+        self.page("Stream session", back=back)
+        row = load_json(path, {})
+        if not row:
+            self.message("Stream session", "This report has expired.", back)
+            return
+        label = self.text(stream_report.describe(row))
+        token = self.page_token
+        busy = False
+
+        def refresh():
+            nonlocal busy
+            if self.page_token is not token or not label.get_parent():
+                return False
+            if not busy:
+                busy = True
+                threading.Thread(target=read, daemon=True).start()
+            return True
+
+        def read():
+            try:
+                updated = stream_report.refresh_saved(path)
+                message = stream_report.describe(updated)
+            except stream_report.ERRORS:
+                message = "The session status could not be refreshed."
+            GLib.idle_add(show, message)
+
+        def show(message):
+            nonlocal busy
+            busy = False
+            if self.page_token is token and label.get_parent():
+                label.set_text(message)
+            return False
+
+        if row.get("stalls"):
+            self.button("View stall timeline", lambda: self.stall_timeline(row, lambda: self.session_report(path, back)))
+        if row["route"] == "steam":
+            self.button("Refresh save and connection status", refresh)
+            refresh()
+            deadline = time.monotonic() + 600
+            def poll():
+                if time.monotonic() >= deadline or not label.get_parent() or self.page_token is not token:
+                    return False
+                state = load_json(path, {}).get("steam", {})
+                if state.get("exit") == "exited" and state.get("cloud") in ("uploaded", "synced"):
+                    return False
+                return refresh()
+            GLib.timeout_add_seconds(15, poll)
+        self.button("Back", back)
+        self.ready()
+
+    def completed_stream_report(self, show=True):
+        from . import stream_report
+        for path, row in stream_report.records():
+            if row["launcher"] == getattr(self, "stream_report_pid", None) and row["begin"] >= self.stream_report_start:
+                if show:
+                    self.session_report(path, self.launch_return)
+                else:
+                    self.button("View session report", lambda: self.session_report(path, self.launch_return))
+                    self.ready()
+                break
+
+    def run_route_test(self, seconds, back):
+        from . import stream_link
+
+        def again():
+            self.stream_route_tests(back)
+
+        self.page("Testing streaming route", f"Sending test traffic for {seconds} seconds…", again)
+        label = self.text("Measuring packet loss and gaps between arrivals.")
+        cancelled = threading.Event()
+        label.connect("destroy", lambda *_: cancelled.set())
+        started = time.monotonic()
+
+        def elapsed():
+            if cancelled.is_set():
+                return False
+            label.set_text(f"Elapsed {int(time.monotonic() - started)} seconds · measuring packet loss and arrival gaps")
+            return True
+
+        GLib.timeout_add_seconds(1, elapsed)
+        self.button("Cancel test", again)
+        self.ready()
+
+        def finish(message, record):
+            if not cancelled.is_set():
+                self.page("Streaming route result", back=again)
+                self.text(message)
+                if record and record.get("stalls"):
+                    self.button("View stall timeline", lambda: self.stall_timeline(record, again))
+                self.button("Back to tests", again)
+                self.ready()
+            return False
+
+        def run():
+            record = None
+            try:
+                record = stream_link.measure(seconds, 26, report=True, cancelled=cancelled.is_set)
+                if cancelled.is_set():
+                    return
+                message = stream_link.summary(record)
+            except RuntimeError as error:
+                message = str(error)
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+                message = f"The test could not finish. Check the connection to {settings.server_name()} and retry."
+            GLib.idle_add(finish, message, record)
+        threading.Thread(target=run, name="game-room-stream-test", daemon=True).start()
 
     def retro(self):
         self.game_collection("retro", "Retro games", "Nintendo, TurboGrafx-16 and Mega Drive games run locally. "
@@ -1284,7 +1459,11 @@ class Home(Gtk.Window):
         # Streams have their own Back-hold disconnect; settings windows close normally.
         self.exit_guard_allowed = not manual_return and not self.stream_launch and not self.keyboard_only
         Home.remember_players(self)
+        self.stream_report_start = time.time()
+        self.stream_report_pid = None
         if self.adapter.start(argv, manual_return=manual_return):
+            if self.stream_launch and self.adapter.process:
+                self.stream_report_pid = self.adapter.process.pid
             self.view = "external"
             if manual_return:
                 detail = ("Use its own Quit / Exit controls. "
@@ -1453,6 +1632,7 @@ class Home(Gtk.Window):
             self.message("Couldn’t open the application", detail, self.launch_return)
             if getattr(self, "stream_launch", False):
                 self.check_returned_stream()
+                self.completed_stream_report(show=False)
             self.sync_input()
         elif state == State.IDLE:
             Home.clear_launch_progress(self)
@@ -1472,6 +1652,7 @@ class Home(Gtk.Window):
             self.launch_return()
             if getattr(self, "stream_launch", False):
                 self.check_returned_stream()
+                self.completed_stream_report()
             self.present()
             # Focus can return before check_launch observes the child's exit.
             # Presenting an already active window emits no new focus event.
@@ -2217,6 +2398,9 @@ class Home(Gtk.Window):
                 return False
             GLib.idle_add(show)
         threading.Thread(target=check, daemon=True).start()
+        if self.stream_allowed():
+            self.button("Test streaming route", lambda: self.stream_route_tests(self.diagnostics))
+            self.button("Stream sessions", lambda: self.stream_sessions(self.diagnostics))
         self.button("Back", self.menu)
         self.ready()
 
